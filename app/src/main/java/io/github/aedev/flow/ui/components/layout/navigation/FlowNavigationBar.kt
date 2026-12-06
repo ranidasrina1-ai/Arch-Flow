@@ -1,6 +1,10 @@
 package io.github.aedev.flow.ui.components.layout.navigation
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.Icon
@@ -16,8 +20,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeState
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.NavBarBackgroundStyle
 import io.github.aedev.flow.data.local.NavBarLabels
 import io.github.aedev.flow.ui.utils.LocalWindowSizeClass
 import io.github.aedev.flow.ui.utils.isMediumWidth
@@ -35,14 +46,23 @@ internal fun FlowNavigationBar(
     onTabSelected: (FlowTab) -> Unit,
     modifier: Modifier = Modifier,
     labels: NavBarLabels = NavBarLabels.ALWAYS,
+    backgroundStyle: NavBarBackgroundStyle = NavBarBackgroundStyle.THEME,
+    hazeState: HazeState? = null,
+    onTabLongPress: (FlowTab) -> Unit = {},
 ) {
     val horizontalItems = LocalWindowSizeClass.current.isMediumWidth
     val iconPosition = if (horizontalItems) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top
     val (barTabs, overflowTabs) = splitTabsForOverflow(tabs, MAX_BAR_TABS)
+    val glass =
+        if (backgroundStyle != NavBarBackgroundStyle.THEME && hazeState != null) {
+            Modifier.flowNavGlass(hazeState, backgroundStyle, RoundedCornerShape(0.dp))
+        } else {
+            Modifier
+        }
 
     ShortNavigationBar(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surface,
+        modifier = modifier.then(glass),
+        containerColor = if (backgroundStyle == NavBarBackgroundStyle.THEME) MaterialTheme.colorScheme.surface else Color.Transparent,
         arrangement =
             if (horizontalItems) ShortNavigationBarArrangement.Centered else ShortNavigationBarArrangement.EqualWeight,
     ) {
@@ -52,6 +72,7 @@ internal fun FlowNavigationBar(
                 tab = tab,
                 selected = selected,
                 onClick = { onTabSelected(tab) },
+                onLongClick = { onTabLongPress(tab) },
                 showsLabel = labels.shows(selected),
                 iconPosition = iconPosition,
             )
@@ -77,15 +98,35 @@ internal fun FlowTabBarItem(
     showsLabel: Boolean,
     iconPosition: NavigationItemIconPosition,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val name = stringResource(tab.labelRes)
+    val haptics = LocalHapticFeedback.current
+    var longPressed by remember { mutableStateOf(false) }
+    val longPressModifier =
+        if (onLongClick != null) {
+            Modifier.pointerInput(tab) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    longPressed = false
+                    val longPress = awaitLongPressOrCancellation(down.id)
+                    if (longPress != null) {
+                        longPressed = true
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onLongClick()
+                    }
+                }
+            }
+        } else {
+            Modifier
+        }
     ShortNavigationBarItem(
         selected = selected,
-        onClick = onClick,
+        onClick = { if (!longPressed) onClick() },
         icon = { Icon(imageVector = tab.icon(selected), contentDescription = if (showsLabel) null else name) },
         label = if (showsLabel) ({ Text(text = name) }) else null,
         iconPosition = iconPosition,
-        modifier = modifier,
+        modifier = modifier.then(longPressModifier),
     )
 }
 

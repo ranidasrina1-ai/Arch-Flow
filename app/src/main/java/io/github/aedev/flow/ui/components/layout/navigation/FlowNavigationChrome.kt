@@ -21,8 +21,11 @@ import androidx.compose.material3.ShortNavigationBarDefaults
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -37,7 +40,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
+import dev.chrisbanes.haze.HazeState
+import io.github.aedev.flow.data.local.NavBarBackgroundStyle
 import io.github.aedev.flow.data.local.NavBarLook
+import io.github.aedev.flow.data.local.NavBarMode
 import io.github.aedev.flow.data.local.NavBarScroll
 import io.github.aedev.flow.data.local.NavBarStyle
 import io.github.aedev.flow.ui.utils.LocalWindowIsLandscape
@@ -98,6 +104,8 @@ fun FlowNavigationChrome(
     barCoveredFraction: () -> Float = { 0f },
     barScrollState: FlowNavigationScrollState? = null,
     barLook: NavBarLook = NavBarLook(),
+    hazeState: HazeState? = null,
+    navActions: FlowNavActions = FlowNavActions(),
     onBarHeightChanged: (Dp) -> Unit = {},
     onRailWidthChanged: (Dp) -> Unit = {},
     content: @Composable BoxScope.() -> Unit,
@@ -156,6 +164,8 @@ fun FlowNavigationChrome(
                     coveredFraction = barCoveredFraction,
                     scrollState = barScrollState,
                     look = barLook,
+                    hazeState = hazeState,
+                    navActions = navActions,
                     onHeightChanged = onBarHeightChanged,
                 )
             }
@@ -173,9 +183,23 @@ private fun BoxScope.NavigationBarSlot(
     coveredFraction: () -> Float,
     scrollState: FlowNavigationScrollState?,
     look: NavBarLook,
+    hazeState: HazeState?,
+    navActions: FlowNavActions,
     onHeightChanged: (Dp) -> Unit,
 ) {
     val density = LocalDensity.current
+    var longPressedTab by remember { mutableStateOf<FlowTab?>(null) }
+    val onLongPress: (FlowTab) -> Unit = { longPressedTab = it }
+    // The Apple Music mode is always a floating glass pill; standalone floats too.
+    val useFloatingBar = look.style == NavBarStyle.FLOATING || look.mode != NavBarMode.CONNECTED
+    val requestedBackground =
+        if (look.mode == NavBarMode.APPLE_MUSIC) NavBarBackgroundStyle.GLASS else look.backgroundStyle
+    val backgroundStyle =
+        if (requestedBackground == NavBarBackgroundStyle.GLASS && !isFlowNavGlassSupported) {
+            NavBarBackgroundStyle.BLUR
+        } else {
+            requestedBackground
+        }
     val bottomInsetPx = ShortNavigationBarDefaults.windowInsets.getBottom(density)
     val motion = MaterialTheme.motionScheme
     val travelToBottom = remember { mutableFloatStateOf(0f) }
@@ -198,28 +222,54 @@ private fun BoxScope.NavigationBarSlot(
                 }.offset { IntOffset(0, scrollState?.offsetPx?.roundToInt() ?: 0) }
                 .graphicsLayer { translationY = coveredFraction().coerceIn(0f, 1f) * travelToBottom.floatValue }
                 .then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)
-        when (look.style) {
-            NavBarStyle.STANDARD -> {
-                FlowNavigationBar(
-                    tabs = tabs,
-                    selectedTab = selectedTab,
-                    onTabSelected = onTabSelected,
-                    labels = look.labels,
-                    modifier = barModifier,
-                )
-            }
-
-            NavBarStyle.FLOATING -> {
+        Box {
+            if (useFloatingBar) {
                 FlowFloatingNavigationBar(
                     tabs = tabs,
                     selectedTab = selectedTab,
                     onTabSelected = onTabSelected,
                     look = look,
+                    backgroundStyle = backgroundStyle,
+                    hazeState = hazeState,
+                    onTabLongPress = onLongPress,
                     collapsed = scrollState?.isCollapsed == true,
                     onExpand = { scrollState?.expand() },
                     modifier = barModifier,
                 )
+            } else {
+                FlowNavigationBar(
+                    tabs = tabs,
+                    selectedTab = selectedTab,
+                    onTabSelected = onTabSelected,
+                    labels = look.labels,
+                    backgroundStyle = backgroundStyle,
+                    hazeState = hazeState,
+                    onTabLongPress = onLongPress,
+                    modifier = barModifier,
+                )
             }
+            FlowNavLongPressMenu(
+                expanded = longPressedTab != null,
+                tab = longPressedTab,
+                hazeState = hazeState,
+                onDismissRequest = { longPressedTab = null },
+                onOpen = {
+                    onTabSelected(it)
+                    longPressedTab = null
+                },
+                onSetDefault = {
+                    navActions.onSetDefaultTab(it)
+                    longPressedTab = null
+                },
+                onHide = {
+                    navActions.onHideTab(it)
+                    longPressedTab = null
+                },
+                onOpenSettings = {
+                    navActions.onOpenSettings()
+                    longPressedTab = null
+                },
+            )
         }
     }
 }

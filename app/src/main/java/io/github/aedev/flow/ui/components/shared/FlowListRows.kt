@@ -1,6 +1,8 @@
 package io.github.aedev.flow.ui.components.shared
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
@@ -17,18 +20,22 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -49,6 +56,20 @@ private val NavRowTrailingIconSize = 20.dp
 private val NavRowTrailingSpacing = 2.dp
 private val SectionHeaderPadding =
     PaddingValues(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp)
+
+// ArchiveTune's settings look: wider grouped rows, taller switches, a 40 dp icon tile and a
+// titleSmall section header. The settings pages opt in through [LocalArchiveTuneRows].
+private val ArchiveGroupedRowHorizontalPadding = 20.dp
+private val ArchiveGroupHorizontalPadding = 16.dp
+private val ArchiveNavRowVerticalPadding = 16.dp
+private val ArchiveSwitchRowVerticalPadding = 8.dp
+private val RowLeadingIconBadgeSize = 40.dp
+private val RowLeadingBadgeShape = RoundedCornerShape(14.dp)
+private val ArchiveSectionHeaderPadding =
+    PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 10.dp)
+
+/** Whether rows are being drawn inside a settings page that wants ArchiveTune's row style. */
+val LocalArchiveTuneRows = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 private const val DISABLED_CONTENT_ALPHA = 0.4f
 
@@ -159,7 +180,7 @@ fun FlowNavRow(
         leadingContent = leadingContent ?: rowLeadingContent(leadingIcon, leadingPainter),
         trailingContent = trailing,
         colors = rowColors(shape = shape, showSelectedContainer = true, destructive = destructive),
-        contentPadding = rowPadding(shape, NavRowVerticalPadding),
+        contentPadding = rowPadding(shape, NavRowVerticalPadding, ArchiveNavRowVerticalPadding),
     ) {
         FlowBadgedTitle(title = title, badge = titleBadge)
     }
@@ -207,7 +228,7 @@ fun FlowSwitchRow(
             )
         },
         colors = rowColors(shape = shape, showSelectedContainer = false),
-        contentPadding = rowPadding(shape, SwitchRowVerticalPadding),
+        contentPadding = rowPadding(shape, SwitchRowVerticalPadding, ArchiveSwitchRowVerticalPadding),
     ) {
         FlowBadgedTitle(title = title, badge = titleBadge)
     }
@@ -219,12 +240,16 @@ fun FlowSectionHeader(
     text: String,
     modifier: Modifier = Modifier,
 ) {
+    val archive = LocalArchiveTuneRows.current
     Text(
         text = text,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.SemiBold,
+        style = if (archive) MaterialTheme.typography.titleSmallEmphasized else MaterialTheme.typography.labelLarge,
+        fontWeight = if (archive) null else FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(SectionHeaderPadding),
+        modifier =
+            modifier
+                .padding(if (archive) ArchiveSectionHeaderPadding else SectionHeaderPadding)
+                .then(if (archive) Modifier.semantics { heading() } else Modifier),
     )
 }
 
@@ -237,21 +262,27 @@ private fun rowLeadingContent(
     when {
         leadingIcon != null -> {
             {
-                Icon(
-                    imageVector = leadingIcon,
-                    contentDescription = null,
-                    modifier = Modifier.size(RowLeadingIconSize),
-                )
+                val icon: @Composable () -> Unit = {
+                    Icon(
+                        imageVector = leadingIcon,
+                        contentDescription = null,
+                        modifier = Modifier.size(RowLeadingIconSize),
+                    )
+                }
+                if (LocalArchiveTuneRows.current) FlowLeadingIconBadge(icon) else icon()
             }
         }
 
         leadingPainter != null -> {
             {
-                Icon(
-                    painter = leadingPainter,
-                    contentDescription = null,
-                    modifier = Modifier.size(RowLeadingIconSize),
-                )
+                val icon: @Composable () -> Unit = {
+                    Icon(
+                        painter = leadingPainter,
+                        contentDescription = null,
+                        modifier = Modifier.size(RowLeadingIconSize),
+                    )
+                }
+                if (LocalArchiveTuneRows.current) FlowLeadingIconBadge(icon) else icon()
             }
         }
 
@@ -259,6 +290,23 @@ private fun rowLeadingContent(
             null
         }
     }
+
+/** The tinted 40 dp tile behind a settings row's icon, as in ArchiveTune's preference rows. */
+@Composable
+private fun FlowLeadingIconBadge(content: @Composable () -> Unit) {
+    Box(
+        modifier =
+            Modifier
+                .size(RowLeadingIconBadgeSize)
+                .clip(RowLeadingBadgeShape)
+                .background(MaterialTheme.colorScheme.secondaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSecondaryContainer) {
+            content()
+        }
+    }
+}
 
 /**
  * Lays rows out as one Material 3 segmented group: the outer rows carry the group's rounded ends,
@@ -270,7 +318,10 @@ fun FlowRowGroup(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier = modifier.padding(horizontal = GroupHorizontalPadding),
+        modifier =
+            modifier.padding(
+                horizontal = if (LocalArchiveTuneRows.current) ArchiveGroupHorizontalPadding else GroupHorizontalPadding,
+            ),
         verticalArrangement = Arrangement.spacedBy(FlowSegmentedGap),
         content = content,
     )
@@ -319,11 +370,31 @@ private fun rowColors(
 
 @Composable
 private fun groupedContainerColor(shape: Shape): Color =
-    if (shape == RectangleShape) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh
+    if (shape == RectangleShape) {
+        Color.Transparent
+    } else if (LocalArchiveTuneRows.current) {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    }
 
-private fun rowHorizontalPadding(shape: Shape): Dp = if (shape == RectangleShape) RowHorizontalPadding else GroupedRowHorizontalPadding
+@Composable
+private fun rowHorizontalPadding(shape: Shape): Dp =
+    if (shape == RectangleShape) {
+        RowHorizontalPadding
+    } else if (LocalArchiveTuneRows.current) {
+        ArchiveGroupedRowHorizontalPadding
+    } else {
+        GroupedRowHorizontalPadding
+    }
 
+@Composable
 private fun rowPadding(
     shape: Shape,
     vertical: Dp,
-): PaddingValues = PaddingValues(horizontal = rowHorizontalPadding(shape), vertical = vertical)
+    archiveVertical: Dp = vertical,
+): PaddingValues =
+    PaddingValues(
+        horizontal = rowHorizontalPadding(shape),
+        vertical = if (LocalArchiveTuneRows.current) archiveVertical else vertical,
+    )

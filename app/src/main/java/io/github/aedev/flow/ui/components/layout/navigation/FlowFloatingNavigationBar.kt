@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -36,6 +37,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -52,7 +54,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeState
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.NavBarBackgroundStyle
 import io.github.aedev.flow.data.local.NavBarLabels
 import io.github.aedev.flow.data.local.NavBarLook
 import io.github.aedev.flow.ui.components.shared.MediaMiniBarDefaults
@@ -87,6 +91,9 @@ internal fun FlowFloatingNavigationBar(
     collapsed: Boolean,
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
+    backgroundStyle: NavBarBackgroundStyle = NavBarBackgroundStyle.THEME,
+    hazeState: HazeState? = null,
+    onTabLongPress: (FlowTab) -> Unit = {},
 ) {
     val (barTabs, overflowTabs) = splitTabsForOverflow(tabs, MAX_BAR_TABS)
     val moreName = stringResource(R.string.nav_more)
@@ -146,6 +153,12 @@ internal fun FlowFloatingNavigationBar(
         label = "navScrubScale",
     )
     var menuOpen by remember { mutableStateOf(false) }
+    val glass =
+        if (backgroundStyle != NavBarBackgroundStyle.THEME && hazeState != null) {
+            Modifier.flowNavGlass(hazeState, backgroundStyle, RoundedCornerShape(percent = 50))
+        } else {
+            Modifier
+        }
 
     Box(
         modifier =
@@ -158,7 +171,12 @@ internal fun FlowFloatingNavigationBar(
     ) {
         HorizontalFloatingToolbar(
             expanded = true,
-            colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
+            colors =
+                if (backgroundStyle == NavBarBackgroundStyle.THEME) {
+                    FloatingToolbarDefaults.standardFloatingToolbarColors()
+                } else {
+                    FloatingToolbarDefaults.standardFloatingToolbarColors(toolbarContainerColor = Color.Transparent)
+                },
             // Items bring their own height; the toolbar's vertical padding would make the bar taller than 64 dp.
             contentPadding = PaddingValues(horizontal = sidePadding),
             modifier =
@@ -170,7 +188,7 @@ internal fun FlowFloatingNavigationBar(
                             val centred = (constraints.maxWidth - placeable.width) / 2f
                             placeable.placeRelative((centred * (1f - fold.value)).roundToInt(), 0)
                         }
-                    }.graphicsLayer {
+                    }.then(glass).graphicsLayer {
                         scaleX = scrubScale
                         scaleY = scrubScale
                         transformOrigin = TransformOrigin(0.5f, 1f)
@@ -185,6 +203,9 @@ internal fun FlowFloatingNavigationBar(
                 folded = folded,
                 pop = look.iconPop,
                 onScrubbing = { scrubbing = it },
+                onLongPress = { index ->
+                    slots.getOrNull(index)?.tab?.let(onTabLongPress)
+                },
                 onSelect = { index ->
                     val tab = slots.getOrNull(index)?.tab
                     when {
@@ -220,6 +241,7 @@ private fun FloatingNavRow(
     folded: Boolean,
     pop: Boolean,
     onScrubbing: (Boolean) -> Unit,
+    onLongPress: (Int) -> Unit,
     onSelect: (Int) -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
@@ -263,6 +285,7 @@ private fun FloatingNavRow(
                         pop = pop,
                         hidden = folded && !selected,
                         onClick = { currentSelect(index) },
+                        onLongClick = { onLongPress(index) },
                     )
                 }
             }

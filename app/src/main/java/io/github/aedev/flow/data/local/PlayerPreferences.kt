@@ -209,6 +209,8 @@ class PlayerPreferences(
         val BOTTOM_NAV_ICON_POP = booleanPreferencesKey("bottom_nav_icon_pop")
         val BOTTOM_NAV_SCROLL = stringPreferencesKey("bottom_nav_scroll")
         val BOTTOM_NAV_MINI_BESIDE = booleanPreferencesKey("bottom_nav_mini_beside")
+        val BOTTOM_NAV_BACKGROUND_STYLE = stringPreferencesKey("bottom_nav_background_style")
+        val BOTTOM_NAV_MODE = stringPreferencesKey("bottom_nav_mode")
         val SEARCH_SHOWS_NAV_BAR = booleanPreferencesKey("search_shows_nav_bar")
         val SUBS_SEARCH_OPENS_GLOBAL = booleanPreferencesKey("subs_search_opens_global")
         val HIDE_TOP_SEARCH_WITH_TAB = booleanPreferencesKey("hide_top_search_with_tab")
@@ -1836,6 +1838,34 @@ class PlayerPreferences(
         }
     }
 
+    val bottomNavBackgroundStyle: Flow<NavBarBackgroundStyle> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                preferences[Keys.BOTTOM_NAV_BACKGROUND_STYLE]
+                    ?.let { stored -> runCatching { NavBarBackgroundStyle.valueOf(stored) }.getOrNull() }
+                    ?: NavBarBackgroundStyle.THEME
+            }.distinctUntilChanged()
+
+    suspend fun setBottomNavBackgroundStyle(style: NavBarBackgroundStyle) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.BOTTOM_NAV_BACKGROUND_STYLE] = style.name
+        }
+    }
+
+    val bottomNavMode: Flow<NavBarMode> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                preferences[Keys.BOTTOM_NAV_MODE]
+                    ?.let { stored -> runCatching { NavBarMode.valueOf(stored) }.getOrNull() }
+                    ?: NavBarMode.CONNECTED
+            }.distinctUntilChanged()
+
+    suspend fun setBottomNavMode(mode: NavBarMode) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.BOTTOM_NAV_MODE] = mode.name
+        }
+    }
+
     // Dragging along the floating bar moves between tabs.
     val bottomNavScrub: Flow<Boolean> =
         context.playerPreferencesDataStore.data
@@ -1895,6 +1925,8 @@ class PlayerPreferences(
         ) { style, labels, scrub, iconPop, scroll ->
             NavBarLook(style, labels, scrub, iconPop, scroll)
         }.combine(bottomNavMiniBeside) { look, miniBeside -> look.copy(miniBeside = miniBeside) }
+            .combine(bottomNavBackgroundStyle) { look, backgroundStyle -> look.copy(backgroundStyle = backgroundStyle) }
+            .combine(bottomNavMode) { look, mode -> look.copy(mode = mode) }
             .distinctUntilChanged()
 
     // Search keeps its full-screen layout unless this is on.
@@ -6695,6 +6727,33 @@ enum class NavBarStyle {
     FLOATING,
 }
 
+/** How the bar's surface is drawn. */
+enum class NavBarBackgroundStyle {
+    /** Follow the theme's surface colour. */
+    THEME,
+
+    /** A light blur of the content behind the bar. */
+    BLUR,
+
+    /** A stronger, noisier blur of the content behind the bar. */
+    ACRYLIC,
+
+    /** Real glass with specular highlights, falling back to a frosted blur on older devices. */
+    GLASS,
+}
+
+/** How the bar is arranged relative to the content. */
+enum class NavBarMode {
+    /** The bar sits attached to the bottom edge. */
+    CONNECTED,
+
+    /** The bar floats detached above the content. */
+    STANDALONE,
+
+    /** A glass pill with the search tab split into its own circular pill. */
+    APPLE_MUSIC,
+}
+
 data class NavBarLook(
     val style: NavBarStyle = NavBarStyle.STANDARD,
     val labels: NavBarLabels = NavBarLabels.ALWAYS,
@@ -6702,6 +6761,8 @@ data class NavBarLook(
     val iconPop: Boolean = false,
     val scroll: NavBarScroll = NavBarScroll.SHRINK,
     val miniBeside: Boolean = false,
+    val backgroundStyle: NavBarBackgroundStyle = NavBarBackgroundStyle.THEME,
+    val mode: NavBarMode = NavBarMode.CONNECTED,
 )
 
 /** What scrolling does to the floating bar, when the bar reacts to scrolling at all. */

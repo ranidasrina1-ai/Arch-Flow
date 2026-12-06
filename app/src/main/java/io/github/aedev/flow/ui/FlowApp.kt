@@ -24,6 +24,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import io.github.aedev.flow.MainActivity
 import io.github.aedev.flow.data.local.NavBarLook
 import io.github.aedev.flow.data.local.NavBarScroll
@@ -41,6 +43,7 @@ import io.github.aedev.flow.ui.components.donation.DonationPromptHost
 import io.github.aedev.flow.ui.components.equalizer.LocalEqualizerState
 import io.github.aedev.flow.ui.components.layout.LocalFlowBottomInsets
 import io.github.aedev.flow.ui.components.layout.LocalFlowSnackbarHostState
+import io.github.aedev.flow.ui.components.layout.navigation.FlowNavActions
 import io.github.aedev.flow.ui.components.layout.navigation.FlowNavigationChrome
 import io.github.aedev.flow.ui.components.layout.navigation.FlowNavigationDefaults
 import io.github.aedev.flow.ui.components.layout.navigation.FlowTab
@@ -84,6 +87,7 @@ import io.github.aedev.flow.ui.theme.ThemeVariant
 import io.github.aedev.flow.ui.utils.rememberPowerSaveMode
 import io.github.aedev.flow.ui.utils.rememberTouchExplorationEnabled
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @UnstableApi
@@ -265,6 +269,28 @@ fun FlowApp(
             remember(navController, collapseExpandedPlayers) {
                 FlowMediaNavigator(navController, collapseExpandedPlayers) { currentShortsExitRoute }
             }
+        val appScope = rememberCoroutineScope()
+        val navActions =
+            remember(preferences, mediaNavigator) {
+                FlowNavActions(
+                    onOpenSettings = { mediaNavigator.openSettings(SettingsTarget(SettingsDestination.NAVIGATION_BAR)) },
+                    onSetDefaultTab = { tab -> appScope.launch { preferences.setDefaultNavTabIndex(tab.id) } },
+                    onHideTab = { tab ->
+                        appScope.launch {
+                            when (tab) {
+                                FlowTab.Home -> preferences.setHomeNavigationEnabled(false)
+                                FlowTab.Shorts -> preferences.setShortsNavigationEnabled(false)
+                                FlowTab.Music -> preferences.setMusicNavigationEnabled(false)
+                                FlowTab.Search -> preferences.setSearchNavigationEnabled(false)
+                                FlowTab.Explore -> preferences.setCategoriesNavigationEnabled(false)
+                                FlowTab.Downloads -> preferences.setDownloadsNavigationEnabled(false)
+                                FlowTab.LocalMedia -> preferences.setLocalMediaNavigationEnabled(false)
+                                FlowTab.Subscriptions, FlowTab.Library -> Unit
+                            }
+                        }
+                    },
+                )
+            }
         // A page opened from another app would otherwise land under an expanded player.
         HandlePendingRoute(
             pendingRoute,
@@ -398,7 +424,9 @@ fun FlowApp(
                 miniPlayerBesideShrunkBar =
                     bottomNavLook.style == NavBarStyle.FLOATING && bottomNavLook.scroll == NavBarScroll.SHRINK && bottomNavLook.miniBeside,
             )
+        val navHazeState = remember { HazeState() }
         FlowNavigationChrome(
+            hazeState = navHazeState,
             tabs = navigationTabs,
             selectedTab = selectedTab,
             onTabSelected = { tab ->
@@ -423,6 +451,7 @@ fun FlowApp(
             barCoveredFraction = { if (playerVisible) 1f - playerSheetState.fraction else 0f },
             barScrollState = navScrollState,
             barLook = bottomNavLook,
+            navActions = navActions,
             railVisible = isNavigationRailVisible,
             onBarHeightChanged = { navigationBarHeight = it },
             onRailWidthChanged = { navigationRailWidth = it },
@@ -459,6 +488,7 @@ fun FlowApp(
                         modifier =
                             Modifier
                                 .padding(if (isInPipMode) PaddingValues(0.dp) else contentPadding)
+                                .hazeSource(navHazeState)
                                 .nestedScroll(navScrollState.nestedScrollConnection),
                     ) {
                         if (needsOnboarding != null) {

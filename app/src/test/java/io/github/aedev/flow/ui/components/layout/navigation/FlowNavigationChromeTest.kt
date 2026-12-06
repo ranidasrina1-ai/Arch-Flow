@@ -12,8 +12,10 @@ import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.WindowSize
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -75,6 +77,16 @@ class FlowNavigationChromeTest {
 
         rule.onNodeWithTag(FLOW_NAV_BAR_TAG).assertIsDisplayed()
         rule.onNodeWithTag(FLOW_NAV_RAIL_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `long pressing a bar tab opens the tab menu`() {
+        setChrome(width = 411, height = 891)
+
+        rule.onNodeWithText(context.getString(R.string.nav_home)).performTouchInput { longClick() }
+
+        rule.onNodeWithText(context.getString(R.string.settings_nav_menu_open)).assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.settings_nav_menu_set_default)).assertIsDisplayed()
     }
 
     @Test

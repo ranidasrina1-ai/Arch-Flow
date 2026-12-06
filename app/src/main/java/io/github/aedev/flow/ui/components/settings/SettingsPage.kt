@@ -32,6 +32,7 @@ import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
 import io.github.aedev.flow.ui.components.layout.topbar.FlowGlobalActionsMode
 import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
 import io.github.aedev.flow.ui.components.shared.FlowMaxContentWidth
+import io.github.aedev.flow.ui.components.shared.LocalArchiveTuneRows
 import io.github.aedev.flow.ui.components.shared.LocalDpadNavigation
 import kotlinx.coroutines.flow.first
 
@@ -105,7 +106,10 @@ fun SettingsPage(
                 SettingsColumnFrame(Modifier.padding(horizontal = SettingsHorizontalPadding)) { header() }
             }
             val onTv = LocalDpadNavigation.current
-            CompositionLocalProvider(LocalSettingsHighlight provides highlight) {
+            CompositionLocalProvider(
+                LocalSettingsHighlight provides highlight,
+                LocalArchiveTuneRows provides true,
+            ) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),

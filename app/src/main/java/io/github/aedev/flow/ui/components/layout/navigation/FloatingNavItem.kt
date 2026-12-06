@@ -2,9 +2,9 @@ package io.github.aedev.flow.ui.components.layout.navigation
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +24,8 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -43,6 +45,7 @@ private const val POP_VELOCITY = 4f
  * One slot of the floating bar. Its width comes from [width], read in layout only, so the bar can spring
  * every slot's width without recomposing. The name fades in as the open slot grows to [namedWidth].
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun FloatingNavItem(
     icon: ImageVector,
@@ -56,6 +59,7 @@ internal fun FloatingNavItem(
     hidden: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val motion = MaterialTheme.motionScheme
     val interaction = remember { MutableInteractionSource() }
@@ -120,14 +124,15 @@ internal fun FloatingNavItem(
                         }
                     }
                 }.clip(CircleShape)
+                .semantics { this.selected = selected }
                 .then(if (hidden) Modifier.clearAndSetSemantics {} else Modifier)
-                .selectable(
-                    selected = selected,
-                    enabled = !hidden,
-                    onClick = onClick,
-                    role = Role.Tab,
+                .combinedClickable(
                     interactionSource = interaction,
                     indication = ripple(),
+                    enabled = !hidden,
+                    role = Role.Tab,
+                    onLongClick = onLongClick,
+                    onClick = onClick,
                 ),
     ) { measurables, constraints ->
         val w = constraints.maxWidth

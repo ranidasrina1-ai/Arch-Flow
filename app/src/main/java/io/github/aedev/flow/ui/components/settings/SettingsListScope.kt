@@ -11,7 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.ui.components.shared.FlowSectionHeader
 import io.github.aedev.flow.ui.components.shared.FlowSegmentedGap
-import io.github.aedev.flow.ui.components.shared.flowRowGroupShape
+import io.github.aedev.flow.ui.components.shared.flowRowGroupShapeArchiveTune
 
 internal val SettingsRowGap = FlowSegmentedGap
 private val GroupHeaderTopPadding = 8.dp
@@ -84,7 +84,7 @@ class SettingsListScope internal constructor(
         if (header != null) header(key = key, text = header)
         built.forEachIndexed { index, row ->
             lazy.item(key = keys.add(row.key)) {
-                val shape = flowRowGroupShape(index = index, count = built.size)
+                val shape = flowRowGroupShapeArchiveTune(index = index, count = built.size)
                 SettingsColumnFrame(Modifier.padding(horizontal = SettingsHorizontalPadding)) {
                     SettingsHighlightFrame(key = row.key, shape = shape) { row.content(shape) }
                 }

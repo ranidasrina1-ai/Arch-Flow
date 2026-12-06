@@ -332,6 +332,11 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
 
+    // --- Glass / blur for the floating navigation surfaces ---
+    implementation(libs.haze)
+    implementation(libs.haze.blur)
+    implementation(libs.haze.glass)
+
     // --- Navigation ---
     implementation(libs.androidx.navigation.compose)
 

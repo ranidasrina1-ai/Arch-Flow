@@ -6,11 +6,13 @@
 
 package io.github.aedev.flow.ui.components.shared
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /**
  * Vertical gap between the rows of a segmented track list.
@@ -29,3 +31,35 @@ fun flowSegmentShape(
     index: Int,
     count: Int,
 ): Shape = ListItemDefaults.segmentedShapes(index = index, count = count).shape
+
+private val GroupLargeCorner = 28.dp
+private val GroupSmallCorner = 6.dp
+
+/**
+ * The ArchiveTune-style shape of a settings group: 28 dp ends on the first and last row, 6 dp
+ * where rows meet, so a group reads as one soft card.
+ */
+@Composable
+fun flowRowGroupShapeArchiveTune(
+    index: Int,
+    count: Int,
+): Shape =
+    when {
+        count <= 1 ->
+            RoundedCornerShape(GroupLargeCorner)
+        index == 0 ->
+            RoundedCornerShape(
+                topStart = GroupLargeCorner,
+                topEnd = GroupLargeCorner,
+                bottomEnd = GroupSmallCorner,
+                bottomStart = GroupSmallCorner,
+            )
+        index == count - 1 ->
+            RoundedCornerShape(
+                topStart = GroupSmallCorner,
+                topEnd = GroupSmallCorner,
+                bottomEnd = GroupLargeCorner,
+                bottomStart = GroupLargeCorner,
+            )
+        else -> RoundedCornerShape(GroupSmallCorner)
+    }

@@ -26,9 +26,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.NavBarBackgroundStyle
 import io.github.aedev.flow.data.local.NavBarLabels
+import io.github.aedev.flow.data.local.NavBarMode
 import io.github.aedev.flow.data.local.NavBarScroll
 import io.github.aedev.flow.data.local.NavBarStyle
+import io.github.aedev.flow.ui.components.layout.navigation.isFlowNavGlassSupported
 import io.github.aedev.flow.ui.components.layout.navigation.resolveDefaultFlowTab
 import io.github.aedev.flow.ui.components.layout.navigation.visibleFlowTabs
 import io.github.aedev.flow.ui.components.settings.SettingsPage
@@ -49,6 +52,8 @@ internal fun NavigationBarScreen(
     val hideOnScroll by viewModel.hideNavOnScroll.collectAsStateWithLifecycle()
     val labels by viewModel.navLabels.collectAsStateWithLifecycle()
     val style by viewModel.navStyle.collectAsStateWithLifecycle()
+    val backgroundStyle by viewModel.navBackgroundStyle.collectAsStateWithLifecycle()
+    val mode by viewModel.navMode.collectAsStateWithLifecycle()
     val scrub by viewModel.navScrub.collectAsStateWithLifecycle()
     val iconPop by viewModel.navIconPop.collectAsStateWithLifecycle()
     val scroll by viewModel.navScroll.collectAsStateWithLifecycle()
@@ -80,6 +85,28 @@ internal fun NavigationBarScreen(
             FlowToggleOption(NavBarScroll.HIDE, stringResource(R.string.settings_nav_scroll_hide)),
             FlowToggleOption(NavBarScroll.SHRINK, stringResource(R.string.settings_nav_scroll_shrink)),
         )
+    val backgroundLocked = mode == NavBarMode.APPLE_MUSIC
+    val effectiveBackground =
+        when {
+            backgroundLocked && isFlowNavGlassSupported -> NavBarBackgroundStyle.GLASS
+            backgroundStyle == NavBarBackgroundStyle.GLASS && !isFlowNavGlassSupported -> NavBarBackgroundStyle.BLUR
+            else -> backgroundStyle
+        }
+    val backgroundOptions =
+        buildList {
+            add(FlowToggleOption(NavBarBackgroundStyle.THEME, stringResource(R.string.settings_nav_background_theme)))
+            add(FlowToggleOption(NavBarBackgroundStyle.BLUR, stringResource(R.string.settings_nav_background_blur)))
+            add(FlowToggleOption(NavBarBackgroundStyle.ACRYLIC, stringResource(R.string.settings_nav_background_acrylic)))
+            if (isFlowNavGlassSupported) {
+                add(FlowToggleOption(NavBarBackgroundStyle.GLASS, stringResource(R.string.settings_nav_background_glass)))
+            }
+        }
+    val modeOptions =
+        listOf(
+            FlowToggleOption(NavBarMode.CONNECTED, stringResource(R.string.settings_nav_mode_connected)),
+            FlowToggleOption(NavBarMode.STANDALONE, stringResource(R.string.settings_nav_mode_standalone)),
+            FlowToggleOption(NavBarMode.APPLE_MUSIC, stringResource(R.string.settings_nav_mode_apple_music)),
+        )
 
     SettingsPage(
         title = stringResource(R.string.settings_navigation_bar_title),
@@ -88,6 +115,14 @@ internal fun NavigationBarScreen(
     ) {
         group(key = "navigation_bar.style", header = R.string.settings_section_style) {
             toggleGroup(NavigationBarIndex.style, styleOptions, style, viewModel::setNavStyle)
+            toggleGroup(
+                NavigationBarIndex.backgroundStyle,
+                backgroundOptions,
+                effectiveBackground,
+                viewModel::setNavBackgroundStyle,
+                enabled = !backgroundLocked,
+            )
+            toggleGroup(NavigationBarIndex.mode, modeOptions, mode, viewModel::setNavMode)
             toggleGroup(NavigationBarIndex.labels, labelOptions, labels, viewModel::setNavLabels)
             if (style == NavBarStyle.FLOATING) {
                 toggleGroup(

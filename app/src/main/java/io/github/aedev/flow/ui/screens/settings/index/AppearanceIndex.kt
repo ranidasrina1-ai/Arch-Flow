@@ -310,6 +310,24 @@ internal object NavigationBarIndex {
             section = R.string.settings_section_style,
             destination = page,
         )
+    val backgroundStyle =
+        SettingEntry(
+            key = "navigation_bar.background_style",
+            title = R.string.settings_nav_background_title,
+            summary = R.string.settings_nav_background_summary,
+            keywords = R.string.settings_keywords_nav_background,
+            section = R.string.settings_section_style,
+            destination = page,
+        )
+    val mode =
+        SettingEntry(
+            key = "navigation_bar.mode",
+            title = R.string.settings_nav_mode_title,
+            summary = R.string.settings_nav_mode_summary,
+            keywords = R.string.settings_keywords_nav_mode,
+            section = R.string.settings_section_style,
+            destination = page,
+        )
     val labels =
         SettingEntry(
             key = "navigation_bar.labels",
@@ -380,6 +398,8 @@ internal object NavigationBarIndex {
     val all =
         listOf(
             style,
+            backgroundStyle,
+            mode,
             labels,
             scroll,
             miniBeside,
