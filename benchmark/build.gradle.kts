@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "io.github.aedev.flow.benchmark"
+    namespace = "io.github.ranidasrina1.archflow.benchmark"
     compileSdk = 37
 
     compileOptions {

@@ -1,4 +1,4 @@
-package io.github.aedev.flow.ui.screens.music
+package io.github.ranidasrina1.archflow.ui.screens.music
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

@@ -1,4 +1,4 @@
-package io.github.aedev.flow.data.recommendation
+package io.github.ranidasrina1.archflow.data.recommendation
 
 import android.content.Context
 import android.util.Log
@@ -8,16 +8,16 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import io.github.aedev.flow.data.local.ChannelSubscription
-import io.github.aedev.flow.data.local.LikedVideoInfo
-import io.github.aedev.flow.data.local.LikedVideosRepository
-import io.github.aedev.flow.data.local.PlaylistRepository
-import io.github.aedev.flow.data.local.SearchHistoryRepository
-import io.github.aedev.flow.data.local.SubscriptionRepository
-import io.github.aedev.flow.data.local.VideoHistoryEntry
-import io.github.aedev.flow.data.local.ViewHistory
-import io.github.aedev.flow.data.model.Video
-import io.github.aedev.flow.data.repository.YouTubeRepository
+import io.github.ranidasrina1.archflow.data.local.ChannelSubscription
+import io.github.ranidasrina1.archflow.data.local.LikedVideoInfo
+import io.github.ranidasrina1.archflow.data.local.LikedVideosRepository
+import io.github.ranidasrina1.archflow.data.local.PlaylistRepository
+import io.github.ranidasrina1.archflow.data.local.SearchHistoryRepository
+import io.github.ranidasrina1.archflow.data.local.SubscriptionRepository
+import io.github.ranidasrina1.archflow.data.local.VideoHistoryEntry
+import io.github.ranidasrina1.archflow.data.local.ViewHistory
+import io.github.ranidasrina1.archflow.data.model.Video
+import io.github.ranidasrina1.archflow.data.repository.YouTubeRepository
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers

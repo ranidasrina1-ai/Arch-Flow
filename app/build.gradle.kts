@@ -51,13 +51,13 @@ fun translatedLocaleTags(): List<String> =
         .sorted()
 
 android {
-    namespace = "io.github.aedev.flow"
+    namespace = "io.github.ranidasrina1.archflow"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
-        applicationId = "io.github.aedev.flow"
+        applicationId = "io.github.ranidasrina1.archflow"
         minSdk = 26
         targetSdk = 36
         versionCode = 20
@@ -69,7 +69,7 @@ android {
         buildConfigField("String", "LASTFM_API_KEY", "\"${secretValue("lastfmApiKey", "lastfm.apiKey", "LASTFM_API_KEY")}\"")
         buildConfigField("String", "LASTFM_API_SECRET", "\"${secretValue("lastfmApiSecret", "lastfm.apiSecret", "LASTFM_API_SECRET")}\"")
 
-        testInstrumentationRunner = "io.github.aedev.flow.HiltTestRunner"
+        testInstrumentationRunner = "io.github.ranidasrina1.archflow.HiltTestRunner"
         vectorDrawables {
             useSupportLibrary = true
         }

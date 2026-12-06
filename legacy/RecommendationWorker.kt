@@ -1,4 +1,4 @@
-package io.github.aedev.flow.data.recommendation
+package io.github.ranidasrina1.archflow.data.recommendation
 
 import android.content.Context
 import android.util.Log

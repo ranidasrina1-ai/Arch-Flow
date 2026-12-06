@@ -1,0 +1,232 @@
+package io.github.ranidasrina1.archflow.ui.components.musicplayer.full
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import coil3.imageLoader
+import coil3.request.ImageRequest
+import io.github.ranidasrina1.archflow.data.local.ImmersiveArtworkLook
+import io.github.ranidasrina1.archflow.data.local.MusicPlayerBackgroundStyle
+import io.github.ranidasrina1.archflow.ui.components.musicplayer.common.PlayerBackdropColors
+import io.github.ranidasrina1.archflow.ui.theme.MusicPlayerTrueBlack
+
+@Composable
+fun PlayerBackground(
+    thumbnailUrl: String?,
+    style: MusicPlayerBackgroundStyle,
+    backdrop: PlayerBackdropColors,
+    modifier: Modifier = Modifier,
+    // Landscape layouts put the immersive art on the start side, where the controls are not.
+    artworkAtStart: Boolean = false,
+    // Immersive only: the album's motion artwork, playing where the still art is.
+    animatedArtwork: (@Composable () -> Unit)? = null,
+    // Covers to have ready in Coil's memory, for a layout whose artwork box doesn't load its neighbours.
+    preloadCovers: List<String> = emptyList(),
+    // Shapes only: whose shape the background draws.
+    trackId: String = "",
+    // Moving colours only: whether the field may drift, false while the player is hidden or the song paused.
+    motionRunning: Boolean = false,
+    // Immersive only: the scrim's alpha over the cover, read while drawing so a fade never recomposes.
+    dim: () -> Float = { 0f },
+    // Immersive only: whether a still cover fills the top of the screen or shows whole.
+    immersiveLook: ImmersiveArtworkLook = ImmersiveArtworkLook.FILL,
+) {
+    val context = LocalContext.current
+    LaunchedEffect(preloadCovers) { preloadCovers.forEach { context.imageLoader.execute(ImageRequest.Builder(context).data(it).build()) } }
+    val baseColor = backdrop.base.copy(alpha = 0.78f)
+    val accentColor = backdrop.accent.copy(alpha = 0.72f)
+    val ground = backdrop.ground
+
+    Box(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(
+                    when (style) {
+                        MusicPlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.surface
+                        MusicPlayerBackgroundStyle.BLACK -> MusicPlayerTrueBlack
+                        else -> ground
+                    },
+                ),
+    ) {
+        when (style) {
+            MusicPlayerBackgroundStyle.DEFAULT, MusicPlayerBackgroundStyle.BLACK -> {
+                Unit
+            }
+
+            MusicPlayerBackgroundStyle.COLOR -> {
+                Box(modifier = Modifier.fillMaxSize().background(baseColor))
+            }
+
+            MusicPlayerBackgroundStyle.COVER_COLOURS, MusicPlayerBackgroundStyle.MOVING_COLOURS -> {
+                CoverColoursLayer(
+                    thumbnailUrl = thumbnailUrl,
+                    ground = ground,
+                    moving = style == MusicPlayerBackgroundStyle.MOVING_COLOURS,
+                    running = motionRunning,
+                )
+            }
+
+            MusicPlayerBackgroundStyle.SHAPES -> {
+                CoverShapesLayer(trackId = trackId, own = backdrop.accent, partner = backdrop.base)
+            }
+
+            MusicPlayerBackgroundStyle.BLUR -> {
+                BlurredArtworkLayer(thumbnailUrl = rememberLoadedCover(thumbnailUrl), alpha = 0.62f)
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .background(ground.copy(alpha = 0.58f)),
+                )
+            }
+
+            MusicPlayerBackgroundStyle.GRADIENT -> {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colorStops =
+                                        arrayOf(
+                                            0.00f to accentColor,
+                                            0.38f to baseColor,
+                                            0.72f to ground.copy(alpha = 0.88f),
+                                            1.00f to ground,
+                                        ),
+                                ),
+                            ),
+                )
+            }
+
+            MusicPlayerBackgroundStyle.IMMERSIVE -> {
+                // Issue #954: full-bleed artwork holds the top of the screen, then hands off to
+                // its own blurred continuation and a scrim so the controls stay readable.
+                val cover = rememberLoadedCover(thumbnailUrl)
+                BlurredArtworkLayer(thumbnailUrl = cover, alpha = 0.85f, crossfadeMillis = 450)
+                when (immersiveLook) {
+                    ImmersiveArtworkLook.FILL -> {
+                        ImmersiveArtworkLayer(thumbnailUrl = cover, atStart = artworkAtStart, animatedArtwork = animatedArtwork)
+                    }
+
+                    ImmersiveArtworkLook.WHOLE_COVER -> {
+                        WholeCoverLayer(thumbnailUrl = cover, atStart = artworkAtStart)
+                        if (animatedArtwork != null) {
+                            ImmersiveArtworkLayer(
+                                thumbnailUrl = null,
+                                atStart = artworkAtStart,
+                                animatedArtwork = animatedArtwork,
+                                still = false,
+                            )
+                        }
+                    }
+                }
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colorStops =
+                                        arrayOf(
+                                            0.00f to Color.Transparent,
+                                            0.52f to Color.Black.copy(alpha = 0.28f),
+                                            1.00f to Color.Black.copy(alpha = 0.86f),
+                                        ),
+                                ),
+                            ),
+                )
+                val scrim = MaterialTheme.colorScheme.scrim
+                Box(
+                    modifier =
+                        Modifier.fillMaxSize().drawBehind {
+                            val alpha = dim()
+                            if (alpha > 0f) drawRect(scrim, alpha = alpha)
+                        },
+                )
+            }
+
+            MusicPlayerBackgroundStyle.BLUR_GRADIENT -> {
+                BlurredArtworkLayer(thumbnailUrl = rememberLoadedCover(thumbnailUrl), alpha = 0.55f)
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colorStops =
+                                        arrayOf(
+                                            0.00f to ground.copy(alpha = 0.40f),
+                                            0.30f to accentColor.copy(alpha = 0.22f),
+                                            0.55f to baseColor.copy(alpha = 0.34f),
+                                            0.80f to ground.copy(alpha = 0.80f),
+                                            1.00f to ground.copy(alpha = 0.95f),
+                                        ),
+                                ),
+                            ),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The cover to draw for [url]: the previous one until [url] is in Coil's memory, so a crossfade always
+ * has both pictures. A failed load lets go too, so the art can't stay stuck on the old song.
+ */
+@Composable
+private fun rememberLoadedCover(url: String?): String? {
+    val context = LocalContext.current
+    var loaded by remember { mutableStateOf(url) }
+    LaunchedEffect(url) {
+        if (url != null) context.imageLoader.execute(ImageRequest.Builder(context).data(url).build())
+        loaded = url
+    }
+    return loaded
+}
+
+@Composable
+internal fun BlurredArtworkLayer(
+    thumbnailUrl: String?,
+    alpha: Float,
+    crossfadeMillis: Int = 800,
+) {
+    AnimatedContent(
+        targetState = thumbnailUrl,
+        transitionSpec = { fadeIn(tween(crossfadeMillis)) togetherWith fadeOut(tween(crossfadeMillis)) },
+        label = "playerBackgroundArt",
+    ) { targetUrl ->
+        AsyncImage(
+            model = targetUrl,
+            contentDescription = null,
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .blur(150.dp),
+            alpha = alpha,
+            contentScale = ContentScale.Crop,
+        )
+    }
+}
