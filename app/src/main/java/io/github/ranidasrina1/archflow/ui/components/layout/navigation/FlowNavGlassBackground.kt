@@ -130,7 +130,7 @@ private fun frostedGlass(
                     ),
             )
         }
-    return clip(shape)
+    return Modifier.clip(shape)
         .hazeBlur(input = hazeInput, style = blurStyle, expandLayerBounds = true)
         .border(width = 1.dp, brush = rimBrush, shape = shape)
 }
